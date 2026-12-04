@@ -1,0 +1,358 @@
+<div class="contenedor">
+  <!-- Encabezado: el menu general de MotoGest queda fuera del componente -->
+  <header class="encabezado">
+    <div>
+      <p class="localidad">LA UNO VILLA LAZARO CARDENAS, PUEBLA</p>
+      <h1>Mantenimiento e incidentes</h1>
+      <p>Control de servicios y reportes de las unidades</p>
+    </div>
+    <button type="button" class="p-button--positive" (click)="abrirCatalogo()">
+      @if (mostrarCatalogo) {
+        Cerrar registro
+      } @else if (seccion === 'Mantenimiento') {
+        + Nuevo mantenimiento
+      } @else {
+        + Nuevo incidente
+      }
+    </button>
+  </header>
+
+  <!-- Resumen general -->
+  <section class="indicadores" aria-label="Resumen del modulo">
+    <article class="p-card indicador">
+      <h2>{{ vehiculos.length }}</h2>
+      <p>Cantidad de mototaxis</p>
+    </article>
+    <article class="p-card indicador">
+      <h2>{{ totalMantenimientos }}</h2>
+      <p>Mantenimientos registrados</p>
+    </article>
+    <article class="p-card indicador">
+      <h2>{{ totalIncidentes }}</h2>
+      <p>Incidentes registrados</p>
+    </article>
+    <article class="p-card indicador indicador-pendientes">
+      <h2>{{ pendientes }}</h2>
+      <p>Registros por atender</p>
+    </article>
+  </section>
+
+  <!-- Seleccion del apartado -->
+  <div class="menu" role="group" aria-label="Apartados de mantenimiento">
+    <button
+      type="button"
+      [class.activo]="seccion === 'Mantenimiento'"
+      [attr.aria-pressed]="seccion === 'Mantenimiento'"
+      (click)="cambiarSeccion('Mantenimiento')"
+    >
+      Mantenimientos
+    </button>
+    <button
+      type="button"
+      [class.activo]="seccion === 'Incidente'"
+      [attr.aria-pressed]="seccion === 'Incidente'"
+      (click)="cambiarSeccion('Incidente')"
+    >
+      Incidentes
+    </button>
+  </div>
+
+  @if (mensaje) {
+    <p role="status" [class.mensaje-exito]="enviado" [class.aviso]="!enviado">
+      {{ mensaje }}
+    </p>
+  }
+
+  <!-- Lista de vehiculos: aparece al iniciar un registro -->
+  @if (mostrarCatalogo) {
+    <section class="p-card tarjeta">
+      <h2>1. Seleccionar mototaxi</h2>
+      <p class="descripcion">Elige una unidad del catalogo de demostracion</p>
+      <div class="p-form__group buscador">
+        <label for="busqueda">Buscar mototaxi</label>
+        <input
+          id="busqueda"
+          type="search"
+          [(ngModel)]="busqueda"
+          placeholder="Número economico, marca, modelo o placas"
+        />
+      </div>
+      <div class="tabla-contenedor">
+        <table aria-label="Mototaxis de ejemplo">
+          <thead>
+            <tr>
+              <th>Num. economico</th>
+              <th>Marca</th>
+              <th>Modelo</th>
+              <th>Placas de ejemplo</th>
+              <th>Accion</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of vehiculosFiltrados; track v.id) {
+              <tr [class.fila-elegida]="vehiculoSeleccionado?.id === v.id">
+                <td>
+                  <strong>{{ v.numero }}</strong>
+                </td>
+                <td>{{ v.marca }}</td>
+                <td>{{ v.modelo }}</td>
+                <td>{{ v.placas }}</td>
+                <td>
+                  @if (vehiculoSeleccionado?.id === v.id) {
+                    <span class="p-chip--information is-readonly is-inline etiqueta proceso"
+                      >Seleccionado</span
+                    >
+                  } @else {
+                    <button type="button" class="is-dense" (click)="seleccionarVehiculo(v)">
+                      Seleccionar
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="sin-datos">No se encontraron mototaxis</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Registro y vista previa -->
+    @if (vehiculoSeleccionado) {
+      <div class="contenido-registro">
+        <section class="p-card tarjeta">
+          <h2>2. Registrar {{ seccion.toLowerCase() }}</h2>
+          <p class="vehiculo-elegido">
+            {{ vehiculoSeleccionado.numero }} · {{ vehiculoSeleccionado.marca }}
+            {{ vehiculoSeleccionado.modelo }} · {{ vehiculoSeleccionado.placas }}
+          </p>
+          <form class="p-form" (ngSubmit)="registrar()">
+            @if (seccion === 'Mantenimiento') {
+              <div class="p-form__group">
+                <label for="servicio">Tipo de servicio</label>
+                <select id="servicio" name="servicio" [(ngModel)]="detalle">
+                  <option value="">Selecciona un servicio</option>
+                  <option>Cambio de aceite</option>
+                  <option>Revision de frenos</option>
+                  <option>Cambio de llantas</option>
+                  <option>Revision del motor</option>
+                  <option>Revision del embrague</option>
+                  <option>Revision de suspensión</option>
+                  <option>Revision de luces y direccionales</option>
+                  <option>Servicio electrico</option>
+                  <option>Mantenimiento preventivo</option>
+                  <option>Mantenimiento correctivo</option>
+                  <option>Revision general</option>
+                </select>
+              </div>
+              <div class="p-form__group">
+                <label for="costo">Costo estimado (MXN)</label>
+                <input
+                  id="costo"
+                  type="number"
+                  name="costo"
+                  min="0"
+                  step="0.01"
+                  [(ngModel)]="costo"
+                />
+              </div>
+            } @else {
+              <div class="p-form__group">
+                <label for="detalle">Descripcion del incidente</label>
+                <textarea
+                  id="detalle"
+                  name="detalle"
+                  rows="3"
+                  [(ngModel)]="detalle"
+                  placeholder="Ej. Falla de frenos durante el recorrido"
+                ></textarea>
+              </div>
+              <div class="p-form__group">
+                <label for="prioridad">Prioridad</label>
+                <select id="prioridad" name="prioridad" [(ngModel)]="prioridad">
+                  <option>Baja</option>
+                  <option>Media</option>
+                  <option>Alta</option>
+                </select>
+              </div>
+            }
+            <div class="p-form__group">
+              <label for="fecha">Fecha</label>
+              <input id="fecha" name="fecha" type="date" [(ngModel)]="fecha" />
+            </div>
+            <div class="acciones">
+              <button type="submit" class="p-button--positive">Guardar registro</button>
+              <button type="button" (click)="limpiar()">Cancelar</button>
+            </div>
+          </form>
+        </section>
+
+        <aside class="p-card tarjeta vista-previa">
+          <h2>Vista previa</h2>
+          <p class="descripcion">Comprueba los datos antes de guardar.</p>
+          <dl>
+            <dt>Numero economico</dt>
+            <dd>{{ vehiculoSeleccionado.numero }}</dd>
+            <dt>Mototaxi</dt>
+            <dd>{{ vehiculoSeleccionado.marca }} {{ vehiculoSeleccionado.modelo }}</dd>
+            <dt>Placas</dt>
+            <dd>{{ vehiculoSeleccionado.placas }}</dd>
+            <dt>Detalle</dt>
+            @if (detalle) {
+              <dd>{{ detalle }}</dd>
+            } @else {
+              <dd>Sin informacion</dd>
+            }
+            <dt>Fecha</dt>
+            <dd>{{ fecha || 'Sin seleccionar' }}</dd>
+            @if (seccion === 'Mantenimiento') {
+              <dt>Costo estimado</dt>
+              <dd>${{ costo || 0 }} MXN</dd>
+            } @else {
+              <dt>Prioridad</dt>
+              <dd>
+                @if (prioridad === 'Alta') {
+                  <span class="p-chip--negative is-readonly is-inline etiqueta peligro">Alta</span>
+                } @else if (prioridad === 'Media') {
+                  <span class="p-chip--caution is-readonly is-inline etiqueta pendiente"
+                    >Media</span
+                  >
+                } @else {
+                  <span class="p-chip--information is-readonly is-inline etiqueta proceso"
+                    >Baja</span
+                  >
+                }
+              </dd>
+            }
+            <dt>Estado inicial</dt>
+            <dd>
+              <span class="p-chip--caution is-readonly is-inline etiqueta pendiente"
+                >Pendiente</span
+              >
+            </dd>
+          </dl>
+        </aside>
+      </div>
+    } @else {
+      <p class="aviso">Selecciona un mototaxi de la tabla para continuar.</p>
+    }
+  }
+
+  <!-- Historial de registros -->
+  <section class="p-card tarjeta">
+    <div class="titulo-listado">
+      <div>
+        @if (seccion === 'Mantenimiento') {
+          <h2>Registros de mantenimiento</h2>
+          <p class="descripcion">Consulta los servicios y actualiza su estado.</p>
+        } @else {
+          <h2>Registros de incidentes</h2>
+          <p class="descripcion">Consulta los reportes y da seguimiento a su solucion.</p>
+        }
+      </div>
+      <span class="total">{{ registrosFiltrados.length }} registros</span>
+    </div>
+    <div class="filtros">
+      <div class="p-form__group">
+        <label for="buscarHistorial">Buscar registro</label>
+        <input
+          id="buscarHistorial"
+          type="search"
+          [(ngModel)]="busquedaHistorial"
+          placeholder="Numero economico, unidad o detalle"
+        />
+      </div>
+      <div class="p-form__group">
+        <label for="filtroEstado">Estado</label>
+        <select id="filtroEstado" [(ngModel)]="filtroEstado">
+          <option>Todos</option>
+          <option>Pendiente</option>
+          <option>En proceso</option>
+          <option>Completado</option>
+        </select>
+      </div>
+    </div>
+    <div class="tabla-contenedor">
+      <table aria-label="Historial de registros">
+        <thead>
+          <tr>
+            <th>Unidad / Mototaxi</th>
+            <th>Placas</th>
+            <th>Detalle</th>
+            <th>Fecha</th>
+            @if (seccion === 'Mantenimiento') {
+              <th>Costo (MXN)</th>
+            } @else {
+              <th>Prioridad</th>
+            }
+            <th>Estado</th>
+            <th>Accion</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of registrosFiltrados; track r.id) {
+            <tr>
+              <td>
+                <strong>{{ r.numero }}</strong><br /><small>{{ r.vehiculo }}</small>
+              </td>
+              <td>{{ r.placas }}</td>
+              <td class="detalle">{{ r.detalle }}</td>
+              <td>{{ r.fecha }}</td>
+              @if (seccion === 'Mantenimiento') {
+                <td>${{ r.costo }}</td>
+              } @else {
+                <td>
+                  @if (r.prioridad === 'Alta') {
+                    <span class="p-chip--negative is-readonly is-inline etiqueta peligro"
+                      >Alta</span
+                    >
+                  } @else if (r.prioridad === 'Media') {
+                    <span class="p-chip--caution is-readonly is-inline etiqueta pendiente"
+                      >Media</span
+                    >
+                  } @else {
+                    <span class="p-chip--information is-readonly is-inline etiqueta proceso"
+                      >Baja</span
+                    >
+                  }
+                </td>
+              }
+              <td>
+                @if (r.estado === 'Pendiente') {
+                  <span class="p-chip--caution is-readonly is-inline etiqueta pendiente"
+                    >Pendiente</span
+                  >
+                } @else if (r.estado === 'En proceso') {
+                  <span class="p-chip--information is-readonly is-inline etiqueta proceso"
+                    >En proceso</span
+                  >
+                } @else {
+                  <span class="p-chip--positive is-readonly is-inline etiqueta completado"
+                    >Completado</span
+                  >
+                }
+              </td>
+              <td>
+                @if (r.estado !== 'Completado') {
+                  <button type="button" class="is-dense" (click)="cambiarEstado(r)">
+                    {{ r.estado === 'Pendiente' ? 'Iniciar atencion' : 'Finalizar' }}
+                  </button>
+                } @else {
+                  <span class="exito">Finalizado</span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="sin-datos">
+                No hay registros que mostrar. Revisa los filtros o crea un nuevo registro.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
