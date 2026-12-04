@@ -1,0 +1,30 @@
+<section class="p-strip is-deep">
+    <div class="grid-row--50-50">
+
+            <div class="grid-col"> 
+                <h1 class="u-align--center"> {{TituloPrincipal}} </h1>
+                <p> {{parrafo1}} </p>
+                <h3 class="u-align--center" > {{eslogan}} </h3>
+                <p class="u-align--center" > {{parrafo2}} </p>
+        
+            </div>
+
+            <div class="grid-col">
+                <div  class="grid-row">
+                    @for (categoria of categorias; track categoria.id){
+                        <div class="grid-col-small-4 grid-col-medium-2 grid-col-2">
+                            <div class="p-card">
+                                <div class="p-card__inner u-align--center">
+                                    <h3> {{categoria.nombre}} </h3>
+                                    <h3> {{categoria.icono}} </h3>
+                                </div>
+                            </div>
+                        </div>
+                    } @empty {
+                        <p> No hay categorias disponibles</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+</section>
